@@ -7,33 +7,18 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-# Dependencies
-node_modules/
-.pnpm-store/
-
-# Build & Test outputs
-dist/
-dist-ssr/
-coverage/
-.vitest/
-
-# Environment & Local overrides
+node_modules
+dist
+dist-ssr
 *.local
-.env
-.env.development.local
-.env.test.local
-.env.production.local
 
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
-.idea/
+.idea
+.DS_Store
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
-
-# OS generated files
-.DS_Store
-Thumbs.db
