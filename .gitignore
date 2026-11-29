@@ -11,6 +11,9 @@ node_modules
 dist
 dist-ssr
 *.local
+coverage
+.vercel
+.env*.local
 
 # Editor directories and files
 .vscode/*
