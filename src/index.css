@@ -1,1 +1,71 @@
-/* グローバルスタイルは chore/tailwind-theme で定義する */
+@import 'tailwindcss';
+
+@theme {
+  --color-ink: #00111f;
+  --color-surface: #2e2a27;
+  --color-ivory: #f6f0e4;
+  --color-gold: #c9a24b;
+  --color-pink: #f29bb4;
+
+  /* 角丸:カード 0.75rem / ボタン 1.5rem(ピル形) */
+  --radius-card: 0.75rem;
+  --radius-button: 1.5rem;
+
+  /* 影:ゴールドのにじみ */
+  --shadow-glow: 0 0 16px rgb(201 162 75 / 0.35);
+
+  /* 書体:外部フォントは使わず、システムフォント */
+  --font-serif:
+    'Hiragino Mincho ProN', 'Yu Mincho', YuMincho, 'Noto Serif JP', 'Times New Roman', serif;
+  --font-sans:
+    system-ui, -apple-system, 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic',
+    'Noto Sans JP', Meiryo, sans-serif;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-ink text-ivory font-sans antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply text-gold font-serif font-bold;
+  }
+
+  h1 {
+    @apply text-3xl md:text-4xl;
+  }
+
+  h2 {
+    @apply text-2xl;
+  }
+
+  h3 {
+    @apply text-xl;
+  }
+
+  /* フォーカスの見た目(ink・surface の上で、はっきり見える色) */
+  :focus-visible {
+    outline: 2px solid var(--color-pink);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  /* 動きを減らす設定を尊重する */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+}
