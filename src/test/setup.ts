@@ -4,7 +4,7 @@ import { cleanup } from '@testing-library/react'
 import { server } from './msw/server'
 
 // モックにないリクエストは、黙って通さずエラーにする
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' } as any))
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 
 afterEach(() => {
   cleanup()

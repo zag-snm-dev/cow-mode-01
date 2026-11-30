@@ -13,6 +13,20 @@ async function fetchProducts(query: string) {
 }
 
 describe('DummyJSON /products のモック', () => {
+  it('ハンドラーのないリクエストはエラーにする', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    try {
+      await expect(fetch('http://127.0.0.1:49153/unhandled')).rejects.toMatchObject({
+        cause: expect.objectContaining({
+          message: expect.stringContaining('Cannot bypass a request'),
+        }),
+      })
+    } finally {
+      error.mockRestore()
+    }
+  })
+
   it('limit と skip に応じて、先頭の5件を返す', async () => {
     const data = await fetchProducts('limit=5&skip=0')
 
