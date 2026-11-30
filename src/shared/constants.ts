@@ -1,0 +1,27 @@
+/** 為替レート(1ドル = 150円)。 */
+export const YEN_PER_USD = 150
+
+/** カードの名前の長さ */
+export const CARD_NAME_MIN_LENGTH = 1
+export const CARD_NAME_MAX_LENGTH = 10
+
+/** 商品名(外部API)の長さ */
+export const PRODUCT_NAME_MIN_LENGTH = 1
+export const PRODUCT_NAME_MAX_LENGTH = 200
+
+/**
+ * 価格(円)の範囲。
+ * 数量の上限(99)を掛けても、number で正確に扱える整数に収まる値
+ */
+export const PRICE_YEN_MIN = 0
+export const PRICE_YEN_MAX = 9_999_999_999
+
+/** 1商品あたりの数量 */
+export const QUANTITY_MIN = 1
+export const QUANTITY_MAX = 99
+
+/** 商品を1回に取得する件数 */
+export const PRODUCTS_PAGE_SIZE = 5
+
+/** 疑似決済の待ち時間(ミリ秒) */
+export const CHECKOUT_DELAY_MS = 1000
