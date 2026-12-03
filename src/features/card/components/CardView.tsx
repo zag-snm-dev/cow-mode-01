@@ -9,12 +9,11 @@ const IMAGE_HEIGHT = 630
 // 文字の位置と大きさは、カード幅に対する割合(% と cqw)で指定する。
 // 画面の幅が変わっても、画像に対して、ずれない。実際の画像に合わせて直す
 // (cqw = カード(.@container)の幅の 1%)
-const TEXT_SHADOW = '[text-shadow:0_1px_3px_rgb(0_0_0/0.7)]'
 const LAYOUT = {
   // 表:下部の余白に、名前
-  name: `absolute bottom-[9%] left-[7%] block w-[86%] truncate text-[5.5cqw] font-bold text-ivory ${TEXT_SHADOW}`,
+  name: `absolute bottom-[19%] left-[12%] block w-[86%] truncate text-[5.2cqw] font-bold text-ink`,
   // 裏:番号
-  number: `absolute left-[7%] top-[46%] block w-[86%] truncate font-mono text-[6.2cqw] tracking-wider text-ivory ${TEXT_SHADOW}`,
+  number: `absolute bottom-[17%] left-[12.5%] block w-[86%] truncate font-mono text-[6cqw] font-bold tracking-wider text-ink`,
 }
 
 type CardViewProps = ({ side: 'front'; name: string } | { side: 'back'; number: string }) & {
@@ -27,7 +26,7 @@ export function CardView(props: CardViewProps) {
   const { className = '' } = props
 
   return (
-    <div className={`@container relative overflow-hidden rounded-card ${className}`}>
+    <div className={`@container relative overflow-hidden ${className}`}>
       <img
         src={props.side === 'front' ? cardFrontImage : cardBackImage}
         alt={props.side === 'front' ? CARD_COPY.frontAlt : CARD_COPY.backAlt}
