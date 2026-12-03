@@ -1,0 +1,14 @@
+import { CARD_NAME_MAX_LENGTH, CARD_NAME_MIN_LENGTH } from '@/shared/constants'
+
+/** カードの機能で使う文言(部品に直接書かず、ここにまとめる) */
+export const CARD_COPY = {
+  createTitle: 'カードを作成',
+  close: '閉じる',
+  nameLabel: '名前 / ニックネーム',
+  nameHint: `${CARD_NAME_MIN_LENGTH}〜${CARD_NAME_MAX_LENGTH}字`,
+  fictionalNotice: '※架空のカードです。本物のカード情報は入力しないでください',
+  submit: '作成してお買い物へ',
+  frontAlt: 'カードの表',
+  backAlt: 'カードの裏',
+  limit: '利用上限 ∞',
+} as const
