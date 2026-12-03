@@ -71,7 +71,9 @@ describe('cartItemSchema', () => {
     expect(isValid(cartItemSchema, { ...SAMPLE_CART_ITEM, priceYen: 0 })).toBe(true)
     expect(isValid(cartItemSchema, { ...SAMPLE_CART_ITEM, priceYen: PRICE_YEN_MAX })).toBe(true)
     expect(isValid(cartItemSchema, { ...SAMPLE_CART_ITEM, priceYen: -1 })).toBe(false)
-    expect(isValid(cartItemSchema, { ...SAMPLE_CART_ITEM, priceYen: PRICE_YEN_MAX + 1 })).toBe(false)
+    expect(isValid(cartItemSchema, { ...SAMPLE_CART_ITEM, priceYen: PRICE_YEN_MAX + 1 })).toBe(
+      false,
+    )
     expect(isValid(cartItemSchema, { ...SAMPLE_CART_ITEM, priceYen: 99.5 })).toBe(false)
   })
 
@@ -90,7 +92,9 @@ describe('cartItemSchema', () => {
   })
 
   it('画像の URL が https でなければ、受け付けない', () => {
-    expect(isValid(cartItemSchema, { ...SAMPLE_CART_ITEM, imageUrl: 'http://cdn.dummyjson.com/a.webp' })).toBe(false)
+    expect(
+      isValid(cartItemSchema, { ...SAMPLE_CART_ITEM, imageUrl: 'http://cdn.dummyjson.com/a.webp' }),
+    ).toBe(false)
   })
 
   it('商品 ID が整数でなければ、受け付けない', () => {

@@ -2,15 +2,7 @@ import { SAMPLE_APP_DATA, SAMPLE_CART_ITEM, SAMPLE_CART_ITEM_2 } from '@/test/fi
 import { otherTab } from '@/test/otherTab'
 import { StorageQuotaError } from './errors'
 import { createInitialAppData } from './schema'
-import {
-  clear,
-  isMemoryMode,
-  load,
-  loadLatest,
-  save,
-  subscribe,
-  syncWithStorage,
-} from './storage'
+import { clear, isMemoryMode, load, loadLatest, save, subscribe, syncWithStorage } from './storage'
 
 const NAME = 'app:main'
 
