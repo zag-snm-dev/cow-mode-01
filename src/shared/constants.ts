@@ -25,3 +25,6 @@ export const PRODUCTS_PAGE_SIZE = 5
 
 /** 疑似決済の待ち時間(ミリ秒) */
 export const CHECKOUT_DELAY_MS = 1000
+
+/** 保存の容量がいっぱいのときの表示 */
+export const STORAGE_QUOTA_MESSAGE = '容量がいっぱいです'
