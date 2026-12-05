@@ -82,7 +82,9 @@ describe('アクセス制御', () => {
       renderApp(route)
       await findHeading(NEED_CARD_COPY.heading)
 
-      expect(screen.queryByRole('navigation', { name: LAYOUT_COPY.mainNav })).not.toBeInTheDocument()
+      expect(
+        screen.queryByRole('navigation', { name: LAYOUT_COPY.mainNav }),
+      ).not.toBeInTheDocument()
       expect(screen.queryByRole('navigation', { name: LAYOUT_COPY.tabBar })).not.toBeInTheDocument()
     })
 

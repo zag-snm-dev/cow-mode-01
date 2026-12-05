@@ -4,12 +4,7 @@ import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { createInitialAppData, type CartItem } from '@/shared/storage/schema'
 import { save } from '@/shared/storage/storage'
-import {
-  SAMPLE_APP_DATA,
-  SAMPLE_CARD,
-  SAMPLE_CART_ITEM,
-  SAMPLE_CART_ITEM_2,
-} from '@/test/fixtures'
+import { SAMPLE_APP_DATA, SAMPLE_CARD, SAMPLE_CART_ITEM, SAMPLE_CART_ITEM_2 } from '@/test/fixtures'
 import { otherTab } from '@/test/otherTab'
 import { Layout } from './Layout'
 import { LAYOUT_COPY } from './layoutCopy'
@@ -57,14 +52,20 @@ describe('Layout', () => {
       for (const nav of [getHeaderNav(), getTabBar()]) {
         const links = within(nav).getAllByRole('link')
         expect(links.map((link) => link.textContent)).toEqual(['お買い物', 'カート', 'マイページ'])
-        expect(links.map((link) => link.getAttribute('href'))).toEqual(['/shop', '/cart', '/mypage'])
+        expect(links.map((link) => link.getAttribute('href'))).toEqual([
+          '/shop',
+          '/cart',
+          '/mypage',
+        ])
       }
     })
 
     it('カードがないとき、ナビもタブバーも出さない(ロゴは出す)', () => {
       renderLayout()
 
-      expect(screen.queryByRole('navigation', { name: LAYOUT_COPY.mainNav })).not.toBeInTheDocument()
+      expect(
+        screen.queryByRole('navigation', { name: LAYOUT_COPY.mainNav }),
+      ).not.toBeInTheDocument()
       expect(screen.queryByRole('navigation', { name: LAYOUT_COPY.tabBar })).not.toBeInTheDocument()
       expect(screen.getByRole('link', { name: 'COW MODE' })).toHaveAttribute('href', '/')
     })
