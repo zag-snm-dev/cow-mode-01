@@ -1,5 +1,5 @@
-import cowFront from '@/assets/images/cow-front.png'
 import { NEED_CARD_COPY } from '@/features/card/content'
+import { CowImage } from '@/shared/components/CowImage'
 import { LinkButton } from '@/shared/components/LinkButton'
 import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle'
 
@@ -9,14 +9,8 @@ export function NeedCardPage() {
 
   return (
     <div className="mx-auto flex max-w-md flex-col items-center gap-4 text-center">
-      {/* 画面の最初に見える牛なので、遅延読み込みにしない(CowImage は feature/top-page で作る) */}
-      <img
-        src={cowFront}
-        alt={NEED_CARD_COPY.cowAlt}
-        width={800}
-        height={800}
-        className="h-auto w-48"
-      />
+      {/* 画面の最初に見える牛なので、すぐに読み込む */}
+      <CowImage pose="front" eager className="w-48" />
       <h1>{NEED_CARD_COPY.heading}</h1>
       <p>{NEED_CARD_COPY.body}</p>
       <LinkButton to="/">{NEED_CARD_COPY.link}</LinkButton>
