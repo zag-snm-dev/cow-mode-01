@@ -28,3 +28,6 @@ export const CHECKOUT_DELAY_MS = 1000
 
 /** 保存の容量がいっぱいのときの表示 */
 export const STORAGE_QUOTA_MESSAGE = '容量がいっぱいです'
+
+/** アプリ名 */
+export const APP_NAME = 'COW MODE'
