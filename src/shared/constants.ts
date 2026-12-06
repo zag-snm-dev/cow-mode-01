@@ -31,3 +31,9 @@ export const STORAGE_QUOTA_MESSAGE = '容量がいっぱいです'
 
 /** アプリ名 */
 export const APP_NAME = 'COW MODE'
+
+/** 牛キャラの代替テキスト */
+export const COW_ALT = {
+  front: '正面を向いた牛のキャラクター',
+  bow: 'お辞儀をする牛のキャラクター',
+} as const
