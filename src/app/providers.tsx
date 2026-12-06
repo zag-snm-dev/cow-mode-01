@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
-const defaultQueryClient = new QueryClient()
+// 再試行は 1 回(既定の 3 回だと、エラーの表示まで 7 秒ほどかかる)
+const defaultQueryClient = new QueryClient({
+  defaultOptions: { queries: { retry: 1 } },
+})
 
 type AppProvidersProps = {
   children: ReactNode

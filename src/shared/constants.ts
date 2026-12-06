@@ -37,3 +37,6 @@ export const COW_ALT = {
   front: '正面を向いた牛のキャラクター',
   bow: 'お辞儀をする牛のキャラクター',
 } as const
+
+/** 商品の取得結果を覚えておく時間(5分)。この間は、同じ棚の情報を取り直さない */
+export const PRODUCTS_STALE_TIME_MS = 5 * 60 * 1000
