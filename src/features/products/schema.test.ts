@@ -57,7 +57,8 @@ describe('productSchema', () => {
   })
 
   it.each(['id', 'title', 'price', 'thumbnail'])('%s がなければ、受け付けない', (key) => {
-    const { [key as keyof typeof PRODUCT]: _removed, ...rest } = PRODUCT
+    const rest = { ...PRODUCT }
+    delete rest[key as keyof typeof PRODUCT]
 
     expect(productSchema.safeParse(rest).success).toBe(false)
   })
@@ -86,7 +87,8 @@ describe('productsResponseSchema', () => {
   })
 
   it.each(['products', 'total', 'skip', 'limit'])('%s がなければ、受け付けない', (key) => {
-    const { [key as keyof typeof response]: _removed, ...rest } = response
+    const rest = { ...response }
+    delete rest[key as keyof typeof response]
 
     expect(productsResponseSchema.safeParse(rest).success).toBe(false)
   })
