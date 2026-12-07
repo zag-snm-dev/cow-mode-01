@@ -9,6 +9,7 @@ import { otherTab } from '@/test/otherTab'
 import { Layout } from './Layout'
 import { LAYOUT_COPY } from './layoutCopy'
 import { noticeState } from './notice'
+import { showToast } from '@/shared/toast/toastStore'
 
 const NAME = 'app:main'
 
@@ -261,6 +262,45 @@ describe('Layout', () => {
       renderLayout('/shop')
 
       expect(document.body).toHaveFocus()
+    })
+  })
+
+  describe('通知(Toast)', () => {
+    it('通知の領域を、通知がないときも置いている', () => {
+      renderLayout()
+
+      expect(screen.getByRole('status', { name: LAYOUT_COPY.toast })).toBeEmptyDOMElement()
+    })
+
+    it('showToast した通知を、どのページでも出す', () => {
+      renderLayout()
+
+      act(() => showToast('success', '追加しました'))
+
+      expect(screen.getByRole('status', { name: LAYOUT_COPY.toast })).toHaveTextContent(
+        '追加しました',
+      )
+    })
+
+    it('エラーの通知は、alert で出す', () => {
+      renderLayout()
+
+      act(() => showToast('error', '失敗しました'))
+
+      expect(screen.getByRole('alert')).toHaveTextContent('失敗しました')
+    })
+
+    it('お知らせ(ページ移動に添える文)とは、別の領域', () => {
+      renderLayout({ pathname: '/shop', state: noticeState('履歴はありません') })
+
+      act(() => showToast('success', '追加しました'))
+
+      expect(screen.getByRole('status', { name: LAYOUT_COPY.notice })).toHaveTextContent(
+        '履歴はありません',
+      )
+      expect(screen.getByRole('status', { name: LAYOUT_COPY.toast })).toHaveTextContent(
+        '追加しました',
+      )
     })
   })
 })

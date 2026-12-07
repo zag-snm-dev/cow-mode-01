@@ -2,6 +2,7 @@ import { useEffect, useRef, type RefObject } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router'
 import { sumQuantity } from '@/shared/money'
 import { useStorage } from '@/shared/storage/useStorage'
+import { ToastViewer } from '@/shared/toast/ToastViewer'
 import { Header } from './Header'
 import { LAYOUT_COPY } from './layoutCopy'
 import { readNotice } from './notice'
@@ -74,6 +75,8 @@ export function Layout() {
       >
         {LAYOUT_COPY.skipToMain}
       </a>
+
+      <ToastViewer />
 
       <Header showNav={hasCard} cartCount={cartCount} />
 
