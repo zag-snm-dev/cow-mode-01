@@ -40,3 +40,10 @@ export const COW_ALT = {
 
 /** 商品の取得結果を覚えておく時間(5分)。この間は、同じ棚の情報を取り直さない */
 export const PRODUCTS_STALE_TIME_MS = 5 * 60 * 1000
+
+/** 通知(Toast)の表示時間。エラーは、成功より長く出す */
+export const TOAST_SUCCESS_MS = 3000
+export const TOAST_ERROR_MS = 8000
+
+/** 通知が消える動きの長さ(index.css の --animate-toast-out と、そろえる) */
+export const TOAST_EXIT_MS = 200

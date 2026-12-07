@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { resetStorageForTests } from '@/shared/storage/storage'
+import { resetToastsForTests } from '@/shared/toast/toastStore'
 import { server } from './msw/server'
 
 // ★ jsdom には <dialog> の開閉がないので、最小限の代わりを足す(あれば、そのまま使う)
@@ -24,9 +25,11 @@ afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
+  vi.useRealTimers()
   server.resetHandlers()
   localStorage.clear()
   resetStorageForTests()
+  resetToastsForTests()
 })
 
 afterAll(() => server.close())
