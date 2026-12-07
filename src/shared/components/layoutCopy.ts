@@ -5,6 +5,7 @@ export const LAYOUT_COPY = {
   tabBar: 'タブバー',
   notice: 'お知らせ',
   closeNotice: '閉じる',
+  toast: '通知',
 } as const
 
 /** 数量バッジの、読み上げ用の文言(例:(3点)) */
