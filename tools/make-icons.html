@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>アイコン・OGP画像の作成(開発用)</title>
+    <style>
+      body {
+        margin: 24px;
+        font-family: system-ui, sans-serif;
+        background: #1b1b1b;
+        color: #eee;
+      }
+      figure {
+        display: inline-block;
+        margin: 0 24px 24px 0;
+        vertical-align: top;
+      }
+      canvas {
+        display: block;
+        max-width: 360px;
+        height: auto;
+        border: 1px dashed #666;
+        image-rendering: auto;
+      }
+      figcaption {
+        margin-top: 6px;
+        font-size: 14px;
+      }
+      a {
+        color: #7cc4ff;
+      }
+      #error {
+        color: #ff8a8a;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>アイコン・OGP画像の作成(開発用。アプリには含まれません)</h1>
+    <p>
+      <code>pnpm dev</code> を起動し、<code>http://localhost:5173/tools/make-icons.html</code>
+      を開きます。<code>src/assets/images/cow-front.png</code> から作ります。<br />
+      できた画像の「保存」を押し、<code>public/</code> に、同じ名前で置いてください。
+    </p>
+    <p>
+      <label>
+        牛の上から、何割を使うか(小さいアイコン用。顔だけにする)
+        <input id="face" type="number" min="0.3" max="1" step="0.05" value="0.6" />
+      </label>
+    </p>
+    <p id="error" role="alert"></p>
+    <div id="out"></div>
+
+    <script type="module">
+      const INK = '#00111f'
+      const IVORY = '#f6f0e4'
+      const GOLD = '#c9a24b'
+      const FONT =
+        '"Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif'
+      const TITLE = 'COW MODE'
+      const CATCH = [
+        '欲しい物を、好きなだけカートへ。',
+        '上限なしの架空のカードで、',
+        '物欲を思いきり解放しよう。',
+      ]
+
+      const out = document.getElementById('out')
+      const errorEl = document.getElementById('error')
+      const faceInput = document.getElementById('face')
+
+      function makeCanvas(width, height) {
+        const canvas = document.createElement('canvas')
+        canvas.width = width
+        canvas.height = height
+        return canvas
+      }
+
+      /** 縮小は、半分ずつ行うと、ギザギザが出にくい */
+      function scaleTo(source, width, height) {
+        let current = source
+        while (current.width / 2 > width) {
+          const half = makeCanvas(Math.round(current.width / 2), Math.round(current.height / 2))
+          const context = half.getContext('2d')
+          context.imageSmoothingQuality = 'high'
+          context.drawImage(current, 0, 0, half.width, half.height)
+          current = half
+        }
+        const result = makeCanvas(width, height)
+        const context = result.getContext('2d')
+        context.imageSmoothingQuality = 'high'
+        context.drawImage(current, 0, 0, width, height)
+        return result
+      }
+
+      /** 透明でない部分だけを切り出し、上から ratio の割合だけ残す */
+      function cropCow(image, ratio) {
+        const full = makeCanvas(image.naturalWidth, image.naturalHeight)
+        const context = full.getContext('2d', { willReadFrequently: true })
+        context.drawImage(image, 0, 0)
+        const { data, width, height } = context.getImageData(0, 0, full.width, full.height)
+        let minX = width,
+          minY = height,
+          maxX = -1,
+          maxY = -1
+        for (let y = 0; y < height; y++) {
+          for (let x = 0; x < width; x++) {
+            if (data[(y * width + x) * 4 + 3] > 8) {
+              if (x < minX) minX = x
+              if (x > maxX) maxX = x
+              if (y < minY) minY = y
+              if (y > maxY) maxY = y
+            }
+          }
+        }
+        if (maxX < 0) throw new Error('cow-front.png が、すべて透明です')
+        const w = maxX - minX + 1
+        const h = Math.max(1, Math.round((maxY - minY + 1) * ratio))
+        const cropped = makeCanvas(w, h)
+        cropped.getContext('2d').drawImage(full, minX, minY, w, h, 0, 0, w, h)
+        return cropped
+      }
+
+      /** 正方形の ink 背景の中央に、余白を空けて置く(不透明) */
+      function onInk(cow, size, margin) {
+        const canvas = makeCanvas(size, size)
+        const context = canvas.getContext('2d')
+        context.fillStyle = INK
+        context.fillRect(0, 0, size, size)
+        const inner = size * (1 - margin * 2)
+        const scale = Math.min(inner / cow.width, inner / cow.height)
+        const w = Math.max(1, Math.round(cow.width * scale))
+        const h = Math.max(1, Math.round(cow.height * scale))
+        context.drawImage(
+          scaleTo(cow, w, h),
+          Math.round((size - w) / 2),
+          Math.round((size - h) / 2),
+        )
+        return canvas
+      }
+
+      function ogImage(cow) {
+        const width = 1200
+        const height = 630
+        const canvas = makeCanvas(width, height)
+        const context = canvas.getContext('2d')
+        context.fillStyle = INK
+        context.fillRect(0, 0, width, height)
+        context.strokeStyle = GOLD
+        context.lineWidth = 4
+        context.strokeRect(26, 26, width - 52, height - 52)
+
+        // 右に牛(全身)
+        const scale = (height - 140) / cow.height
+        const w = Math.round(cow.width * scale)
+        const h = Math.round(cow.height * scale)
+        const cowLeft = width - w - 90
+        context.drawImage(scaleTo(cow, w, h), cowLeft, Math.round((height - h) / 2))
+        const textWidth = cowLeft - 30 - 90 // 文字は、牛の手前までに収める
+
+        // 左に文字
+        context.fillStyle = GOLD
+        context.textBaseline = 'top'
+        let titleSize = 120
+        context.font = `700 ${titleSize}px ${FONT}`
+        while (titleSize > 40 && context.measureText(TITLE).width > textWidth) {
+          titleSize -= 4
+          context.font = `700 ${titleSize}px ${FONT}`
+        }
+        context.fillText(TITLE, 90, 120)
+
+        context.fillStyle = IVORY
+        let catchSize = 32
+        context.font = `700 ${catchSize}px ${FONT}`
+        while (
+          catchSize > 16 &&
+          Math.max(...CATCH.map((t) => context.measureText(t).width)) > textWidth
+        ) {
+          catchSize -= 2
+          context.font = `700 ${catchSize}px ${FONT}`
+        }
+        CATCH.forEach((line, i) => context.fillText(line, 90, 290 + i * 62))
+        return canvas
+      }
+
+      function show(name, canvas) {
+        const figure = document.createElement('figure')
+        const caption = document.createElement('figcaption')
+        figure.append(canvas, caption)
+        out.append(figure)
+        canvas.toBlob((blob) => {
+          const link = document.createElement('a')
+          link.href = URL.createObjectURL(blob)
+          link.download = name
+          link.textContent = `${name} を保存`
+          caption.append(
+            `${canvas.width}×${canvas.height}、${Math.round(blob.size / 1024)}KB `,
+            link,
+          )
+        }, 'image/png')
+      }
+
+      const image = new Image()
+      image.src = '/src/assets/images/cow-front.png'
+
+      async function render() {
+        errorEl.textContent = ''
+        out.replaceChildren()
+        try {
+          await image.decode()
+          const ratio = Math.min(1, Math.max(0.3, Number(faceInput.value) || 0.6))
+          const face = cropCow(image, ratio)
+          const whole = cropCow(image, 1)
+          show('favicon-32.png', onInk(face, 32, 0.04))
+          show('apple-touch-icon.png', onInk(face, 180, 0.1))
+          show('icon-192.png', onInk(face, 192, 0.1))
+          show('icon-512.png', onInk(face, 512, 0.1))
+          show('og-image.png', ogImage(whole))
+        } catch (error) {
+          errorEl.textContent =
+            'うまく作れませんでした。pnpm dev を起動して、http://localhost:5173/tools/make-icons.html で開いていますか?(' +
+            error +
+            ')'
+        }
+      }
+
+      faceInput.addEventListener('change', render)
+      render()
+    </script>
+  </body>
+</html>
