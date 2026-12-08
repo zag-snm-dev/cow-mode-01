@@ -8,6 +8,17 @@ import { createInitialAppData, type CartItem } from '@/shared/storage/schema'
 import { SAMPLE_CARD } from '@/test/fixtures'
 import { otherTab } from '@/test/otherTab'
 import { renderApp } from '@/test/renderApp'
+import { COMPLETE_COPY } from '@/features/checkout/content'
+import { CHECKOUT_ERROR_MESSAGES } from '@/features/checkout/errors'
+import { simulatePayment } from '@/features/checkout/simulatePayment'
+
+// 決済の待ち時間(1秒)は、テストでは、すぐ終わらせるか、処理中の状態で止める
+vi.mock('@/features/checkout/simulatePayment', () => ({ simulatePayment: vi.fn() }))
+
+beforeEach(() => {
+  vi.mocked(simulatePayment).mockReset()
+  vi.mocked(simulatePayment).mockResolvedValue(undefined)
+})
 
 const NAME = 'app:main'
 
@@ -59,6 +70,20 @@ function getToastStatus() {
   return screen.getByRole('status', { name: LAYOUT_COPY.toast })
 }
 
+function readSaved() {
+  return JSON.parse(localStorage.getItem(NAME) ?? 'null')
+}
+
+/** 待ち時間を、自分で終わらせられるようにする */
+function holdPayment() {
+  let release!: () => void
+  const promise = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  vi.mocked(simulatePayment).mockReturnValueOnce(promise)
+  return { release: () => release() }
+}
+
 describe('CartPage', () => {
   describe('表示', () => {
     it('商品ごとに、名前・単価・数量・小計・削除を表示する', async () => {
@@ -93,11 +118,11 @@ describe('CartPage', () => {
       expect(getCartLink()).toHaveAccessibleName(/\(4点\)/)
     })
 
-    it('決済ボタンは、まだ押せない(決済は、次のブランチ)', async () => {
+    it('決済ボタンを、押せる', async () => {
       givenCart([A])
       await renderCart()
 
-      expect(screen.getByRole('button', { name: CART_COPY.checkout })).toBeDisabled()
+      expect(screen.getByRole('button', { name: CART_COPY.checkout })).toBeEnabled()
     })
 
     it('タイトルは「カート | COW MODE」', async () => {
@@ -329,6 +354,211 @@ describe('CartPage', () => {
       })
 
       expect(screen.getByText(CART_COPY.emptyMessage)).toBeInTheDocument()
+    })
+  })
+
+  describe('CartPage の決済', () => {
+    describe('処理中', () => {
+      it('押すと「決済中…」になり、決済・数量の変更・削除が、すべて押せなくなる', async () => {
+        const user = userEvent.setup()
+        givenCart([A, B])
+        holdPayment()
+        await renderCart()
+
+        await user.click(screen.getByRole('button', { name: CART_COPY.checkout }))
+
+        const processing = await screen.findByRole('button', { name: CART_COPY.checkoutProcessing })
+        expect(processing).toBeDisabled()
+        expect(screen.getByText(CART_COPY.checkoutProcessingStatus)).toBeInTheDocument()
+        for (const name of ['Item A', 'Item B']) {
+          const row = getRow(name)
+          expect(row.getByRole('button', { name: CART_COPY.increaseLabel(name) })).toBeDisabled()
+          expect(row.getByRole('button', { name: CART_COPY.decreaseLabel(name) })).toBeDisabled()
+          expect(row.getByRole('button', { name: CART_COPY.removeLabel(name) })).toBeDisabled()
+        }
+      })
+
+      it('処理中に、押そうとしても、カートは変わらない', async () => {
+        const user = userEvent.setup()
+        givenCart([A, B])
+        holdPayment()
+        await renderCart()
+        await user.click(screen.getByRole('button', { name: CART_COPY.checkout }))
+        await screen.findByRole('button', { name: CART_COPY.checkoutProcessing })
+
+        await user.click(
+          getRow('Item A').getByRole('button', { name: CART_COPY.increaseLabel('Item A') }),
+        )
+        await user.click(
+          getRow('Item B').getByRole('button', { name: CART_COPY.removeLabel('Item B') }),
+        )
+
+        expect(readSavedCart().map((item) => item.quantity)).toEqual([2, 2])
+        expect(readSavedCart()).toHaveLength(2)
+      })
+
+      it('処理中は、「カートは空です」を出さず、押した時点の内容を表示し続ける', async () => {
+        const user = userEvent.setup()
+        givenCart([A, B])
+        holdPayment()
+        await renderCart()
+        await user.click(screen.getByRole('button', { name: CART_COPY.checkout }))
+        await screen.findByRole('button', { name: CART_COPY.checkoutProcessing })
+
+        // 保存でカートが空になった状態(別のタブの変更として、再現する)
+        act(() => {
+          otherTab.writeAndNotify(NAME, { ...createInitialAppData(), card: SAMPLE_CARD, cart: [] })
+        })
+
+        expect(screen.queryByText(CART_COPY.emptyMessage)).not.toBeInTheDocument()
+        expect(screen.getByRole('heading', { level: 2, name: 'Item A' })).toBeInTheDocument()
+        expect(getSummary().getAllByRole('definition')[0]).toHaveTextContent('4点')
+        expect(getSummary().getAllByRole('definition')[1]).toHaveTextContent('\u00A54,600')
+      })
+
+      it('素早く2回押しても、決済は1回', async () => {
+        const user = userEvent.setup()
+        givenCart([A, B])
+        await renderCart()
+
+        await user.dblClick(screen.getByRole('button', { name: CART_COPY.checkout }))
+
+        await waitFor(() => expect(readSaved().history).toHaveLength(1))
+        expect(simulatePayment).toHaveBeenCalledTimes(1)
+      })
+    })
+
+    describe('成功', () => {
+      it('/complete へ移り(履歴を置き換える)、決済額と点数を表示する', async () => {
+        const user = userEvent.setup()
+        givenCart([A, B])
+        const payment = holdPayment()
+        const { router } = await renderCart()
+
+        await user.click(screen.getByRole('button', { name: CART_COPY.checkout }))
+        await act(async () => {
+          payment.release()
+        })
+
+        expect(
+          await screen.findByRole('heading', { level: 1, name: COMPLETE_COPY.heading }),
+        ).toBeInTheDocument()
+        expect(router.state.location.pathname).toBe('/complete')
+        expect(router.state.historyAction).toBe('REPLACE')
+        expect(screen.getByText(COMPLETE_COPY.amount(4600, 4))).toBeInTheDocument()
+      })
+
+      it('注文が履歴に残り、カートは空になり、バッジも消える(1回の保存で)', async () => {
+        const user = userEvent.setup()
+        givenCart([A, B])
+        await renderCart()
+
+        await user.click(screen.getByRole('button', { name: CART_COPY.checkout }))
+
+        await screen.findByRole('heading', { level: 1, name: COMPLETE_COPY.heading })
+        const saved = readSaved()
+        expect(saved.cart).toEqual([])
+        expect(saved.history).toHaveLength(1)
+        expect(saved.history[0]).toMatchObject({ totalYen: 4600, items: [A, B] })
+        expect(getCartLink()).toHaveAccessibleName('カート')
+      })
+
+      it('タイトルが「決済完了」に変わる', async () => {
+        const user = userEvent.setup()
+        givenCart([A])
+        await renderCart()
+
+        await user.click(screen.getByRole('button', { name: CART_COPY.checkout }))
+
+        await waitFor(() => expect(document.title).toBe('決済完了 | COW MODE'))
+      })
+
+      it('決済のあと、/cart を開き直すと、空のカートの表示になる', async () => {
+        const user = userEvent.setup()
+        givenCart([A])
+        await renderCart()
+        await user.click(screen.getByRole('button', { name: CART_COPY.checkout }))
+        await screen.findByRole('heading', { level: 1, name: COMPLETE_COPY.heading })
+
+        await user.click(
+          within(screen.getByRole('navigation', { name: LAYOUT_COPY.mainNav })).getByRole('link', {
+            name: 'カート',
+          }),
+        )
+
+        expect(await screen.findByText(CART_COPY.emptyMessage)).toBeInTheDocument()
+      })
+    })
+
+    describe('失敗', () => {
+      it('容量がいっぱいなら、エラーを出し、カートは残り、もう一度押せる', async () => {
+        const user = userEvent.setup()
+        givenCart([A, B])
+        await renderCart()
+        vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+          throw new DOMException('full', 'QuotaExceededError')
+        })
+
+        await user.click(screen.getByRole('button', { name: CART_COPY.checkout }))
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(CHECKOUT_ERROR_MESSAGES.quota)
+        expect(screen.getByRole('button', { name: CART_COPY.checkout })).toBeEnabled()
+        expect(screen.getByRole('heading', { level: 2, name: 'Item A' })).toBeInTheDocument()
+        expect(getSummary().getAllByRole('definition')[0]).toHaveTextContent('4点')
+        vi.restoreAllMocks()
+        expect(readSavedCart()).toHaveLength(2)
+        expect(readSaved().history).toEqual([])
+      })
+
+      it('失敗のあと、空きができたら、もう一度押して、成功する(エラーは消える)', async () => {
+        const user = userEvent.setup()
+        givenCart([A, B])
+        const { router } = await renderCart()
+        vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+          throw new DOMException('full', 'QuotaExceededError')
+        })
+        await user.click(screen.getByRole('button', { name: CART_COPY.checkout }))
+        await screen.findByRole('alert')
+
+        vi.restoreAllMocks()
+        vi.mocked(simulatePayment).mockResolvedValue(undefined)
+        await user.click(screen.getByRole('button', { name: CART_COPY.checkout }))
+
+        expect(
+          await screen.findByRole('heading', { level: 1, name: COMPLETE_COPY.heading }),
+        ).toBeInTheDocument()
+        expect(router.state.location.pathname).toBe('/complete')
+        expect(readSaved().history).toHaveLength(1)
+      })
+
+      it('別のタブで先にカードやカートが変わっていて、決済できないとき、その文言を出す', async () => {
+        const user = userEvent.setup()
+        givenCart([A])
+        await renderCart()
+        // 通知が届く前に、別のタブで、カートが空になった
+        givenCart([])
+
+        await user.click(screen.getByRole('button', { name: CART_COPY.checkout }))
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+          CHECKOUT_ERROR_MESSAGES['empty-cart'],
+        )
+        expect(readSaved().history).toEqual([])
+      })
+
+      it('想定外の失敗でも、エラーを出し、カートは残る', async () => {
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+        const user = userEvent.setup()
+        givenCart([A])
+        await renderCart()
+        vi.mocked(simulatePayment).mockRejectedValueOnce(new Error('boom'))
+
+        await user.click(screen.getByRole('button', { name: CART_COPY.checkout }))
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(CHECKOUT_ERROR_MESSAGES.unknown)
+        expect(consoleError).toHaveBeenCalled()
+        expect(readSavedCart()).toHaveLength(1)
+      })
     })
   })
 })
