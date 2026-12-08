@@ -54,7 +54,28 @@ describe('CardView', () => {
 
     const text = screen.getByText('うし太郎')
     expect(container.firstElementChild).toHaveClass('@container')
-    expect(text.className).toMatch(/text-\[[\d.]+cqw\]/)
+    expect(text.className).toMatch(/text-\[length:max\(10px,[\d.]+cqw\)\]/)
     expect(text.className).toMatch(/left-\[[\d.]+%\]/)
+  })
+
+  it('文字の大きさには、10px の下限がある(表も裏も)', () => {
+    render(
+      <>
+        <CardView side="front" name="うし太郎" />
+        <CardView side="back" number="12345-1234567-12345" />
+      </>,
+    )
+
+    for (const text of [screen.getByText('うし太郎'), screen.getByText('12345-1234567-12345')]) {
+      expect(text.className).toMatch(/text-\[length:max\(10px,[\d.]+cqw\)\]/)
+    }
+  })
+
+  it('裏の番号は、小さなカードでも、省略せず1行で見せる', () => {
+    render(<CardView side="back" number="12345-1234567-12345" />)
+
+    const number = screen.getByText('12345-1234567-12345')
+    expect(number).toHaveClass('whitespace-nowrap')
+    expect(number).not.toHaveClass('truncate')
   })
 })
