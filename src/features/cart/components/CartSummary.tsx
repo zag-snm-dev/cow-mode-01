@@ -14,20 +14,27 @@ type CartSummaryProps = {
   cardPreview: ReactNode
   /** 決済ボタンを押したとき。なければ、押せない */
   onCheckout?: () => void
+  /** 決済の処理中:ボタンを押せなくして、「決済中…」にする */
+  isCheckingOut?: boolean
+  /** 決済に失敗したときの、画面に出す文言 */
+  checkoutError?: string | null
 }
 
-/** お支払い:点数・合計・利用上限(∞)・使用カード・決済ボタン */
+/** お支払い:点数・合計・利用上限(∞)・使用カード・決済ボタン(処理中・エラーつき) */
 export function CartSummary({
   totalQuantity,
   totalYen,
   cardPreview,
   onCheckout,
+  isCheckingOut = false,
+  checkoutError = null,
 }: CartSummaryProps) {
   const headingId = useId()
 
   return (
     <section
       aria-labelledby={headingId}
+      aria-busy={isCheckingOut}
       className="space-y-4 rounded-card border border-gold/40 bg-surface p-4"
     >
       <h2 id={headingId}>{CART_COPY.summaryHeading}</h2>
@@ -55,8 +62,23 @@ export function CartSummary({
         {cardPreview}
       </div>
 
-      <Button className="w-full" disabled={onCheckout === undefined} onClick={onCheckout}>
-        {CART_COPY.checkout}
+      {checkoutError !== null && (
+        <p role="alert" className="rounded-card border border-pink p-3 text-pink">
+          {checkoutError}
+        </p>
+      )}
+
+      {/* 読み上げの領域は、処理中でないときも置いておく(あとから入った文言が、読み上げられるように) */}
+      <p role="status" className="sr-only">
+        {isCheckingOut ? CART_COPY.checkoutProcessingStatus : ''}
+      </p>
+
+      <Button
+        className="w-full"
+        disabled={onCheckout === undefined || isCheckingOut}
+        onClick={onCheckout}
+      >
+        {isCheckingOut ? CART_COPY.checkoutProcessing : CART_COPY.checkout}
       </Button>
     </section>
   )

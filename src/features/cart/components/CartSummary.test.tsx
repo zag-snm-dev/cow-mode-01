@@ -74,4 +74,60 @@ describe('CartSummary', () => {
       expect(onCheckout).toHaveBeenCalledTimes(1)
     })
   })
+
+  describe('CartSummary の処理中・エラー', () => {
+    it('処理中は、ボタンが「決済中…」になり、押せない', async () => {
+      const user = userEvent.setup()
+      const onCheckout = vi.fn()
+      renderSummary({ onCheckout, isCheckingOut: true })
+
+      const button = screen.getByRole('button', { name: CART_COPY.checkoutProcessing })
+      expect(button).toBeDisabled()
+      await user.click(button)
+      expect(onCheckout).not.toHaveBeenCalled()
+      expect(screen.queryByRole('button', { name: CART_COPY.checkout })).not.toBeInTheDocument()
+    })
+
+    it('処理中は、読み上げ用に「決済中です」を出し、領域を処理中にする', () => {
+      renderSummary({ onCheckout: vi.fn(), isCheckingOut: true })
+
+      expect(screen.getByRole('status')).toHaveTextContent(CART_COPY.checkoutProcessingStatus)
+      expect(screen.getByRole('region', { name: CART_COPY.summaryHeading })).toHaveAttribute(
+        'aria-busy',
+        'true',
+      )
+    })
+
+    it('処理中でないときは、読み上げの領域は空で、処理中ではない', () => {
+      renderSummary({ onCheckout: vi.fn() })
+
+      expect(screen.getByRole('status')).toBeEmptyDOMElement()
+      expect(screen.getByRole('region', { name: CART_COPY.summaryHeading })).toHaveAttribute(
+        'aria-busy',
+        'false',
+      )
+    })
+
+    it('エラーを、role="alert" で表示する', () => {
+      renderSummary({ onCheckout: vi.fn(), checkoutError: '決済に失敗しました' })
+
+      expect(screen.getByRole('alert')).toHaveTextContent('決済に失敗しました')
+    })
+
+    it('エラーがないときは、alert を出さない', () => {
+      renderSummary({ onCheckout: vi.fn() })
+
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    })
+
+    it('エラーのあとも、ボタンは押せて、もう一度、決済できる', async () => {
+      const user = userEvent.setup()
+      const onCheckout = vi.fn()
+      renderSummary({ onCheckout, checkoutError: '決済に失敗しました' })
+
+      await user.click(screen.getByRole('button', { name: CART_COPY.checkout }))
+
+      expect(onCheckout).toHaveBeenCalledTimes(1)
+    })
+  })
 })
