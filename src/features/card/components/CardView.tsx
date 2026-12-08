@@ -11,9 +11,10 @@ const IMAGE_HEIGHT = 630
 // (cqw = カード(.@container)の幅の 1%)
 const LAYOUT = {
   // 表:下部の余白に、名前
-  name: `absolute bottom-[19%] left-[12%] block w-[86%] truncate text-[5.2cqw] font-bold text-ink`,
-  // 裏:番号
-  number: `absolute bottom-[17%] left-[12.5%] block w-[86%] truncate font-mono text-[6cqw] font-bold tracking-wider text-ink`,
+  name: 'absolute bottom-[19%] left-[12%] block w-[86%] truncate text-[length:max(10px,5.5cqw)] font-bold text-ink',
+  // 裏:番号(小さなカードでも、省略せず、1行で見せる)
+  number:
+    'absolute left-[12.5%] bottom-[17%] block whitespace-nowrap font-mono text-[length:max(10px,6.2cqw)] tracking-wide text-ink',
 }
 
 type CardViewProps = ({ side: 'front'; name: string } | { side: 'back'; number: string }) & {
