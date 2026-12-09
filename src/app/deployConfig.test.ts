@@ -21,11 +21,8 @@ const vercelSchema = z.object({
 const config = vercelSchema.parse(JSON.parse(readText('vercel.json')))
 
 /** 今、出しているCSPのヘッダー名。本物に切り替えるときは 'Content-Security-Policy' にする */
-const CSP_HEADER = 'Content-Security-Policy-Report-Only' as const
-const OTHER_CSP_HEADER =
-  CSP_HEADER === 'Content-Security-Policy-Report-Only'
-    ? 'Content-Security-Policy'
-    : 'Content-Security-Policy-Report-Only'
+const CSP_HEADER = 'Content-Security-Policy'
+const OTHER_CSP_HEADER = 'Content-Security-Policy-Report-Only'
 
 const IMAGE_HOST = 'https://cdn.dummyjson.com'
 const API_HOST = 'https://dummyjson.com'
