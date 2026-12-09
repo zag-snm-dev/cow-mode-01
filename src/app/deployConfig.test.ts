@@ -189,4 +189,17 @@ describe('index.html', () => {
     expect(content('meta[property="og:locale"]')).toBe('ja_JP')
     expect(content('meta[name="twitter:card"]')).toBe('summary_large_image')
   })
+
+  it('OGPの画像とURLは、本番のURL(https の絶対URL)で、そろっている', () => {
+    const ogUrl = new URL(content('meta[property="og:url"]') ?? '')
+    expect(ogUrl.protocol).toBe('https:')
+    expect(ogUrl.hostname).not.toBe('localhost')
+
+    const ogImage = content('meta[property="og:image"]')
+    expect(ogImage).toBe(`${ogUrl.origin}/og-image.png`)
+    expect(content('meta[name="twitter:image"]')).toBe(ogImage)
+    expect(content('meta[property="og:image:width"]')).toBe('1200')
+    expect(content('meta[property="og:image:height"]')).toBe('630')
+    expect(content('meta[property="og:image:alt"]')).toBeTruthy()
+  })
 })
